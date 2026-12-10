@@ -74,7 +74,7 @@ scripts/deploy-proxy.sh
 
 ## 이전 배포 (Azure Container Apps)
 
-OCI로 옮기기 전 배포다. 리소스는 당분간 남겨 두며, DNS를 옮긴 뒤에는 `azurecontainerapps.io` 주소로만 접근된다.
+2026-11-10부터 2026-12-10까지의 배포 기록이다. 2026-12-10에 도메인을 OCI로 옮기고 Azure 리소스를 모두 삭제했다. `infra/`의 Terraform 코드는 기록으로 남겨 두며, 아래 명령으로 다시 만들 수 있다.
 
 인프라는 `infra/`의 Terraform 코드로 관리한다. 리전은 Azure for Students 구독 정책에 따라 `koreacentral`이다.
 
@@ -152,13 +152,21 @@ terraform apply
 
 각 1회 측정이다. 도메인을 쓰려고 Express를 포기한 대가로 첫 요청이 느려졌다. 이미지(약 532MB)를 받고 TensorFlow와 모델 세 개를 올리는 시간이 대부분이다.
 
-### 삭제
+### 삭제 (2026-12-10)
+
+사용자 지정 도메인과 관리형 인증서는 Terraform 밖에서 붙였으므로 먼저 떼고, 리소스 공급자 등록은 구독에 그대로 두려고 state에서만 뺀 뒤 destroy했다.
 
 ```
-cd infra && terraform destroy
+az containerapp hostname delete --hostname face-recognition-serving.hyeong.space \
+  -g rg-face-recognition-serving -n ca-face-recognition-serving --yes
+az containerapp env certificate delete -g rg-face-recognition-serving \
+  -n cae-face-recognition-serving --certificate <관리형 인증서 이름> --yes
+cd infra
+terraform state rm 'azurerm_resource_provider_registration.required'
+terraform destroy
 ```
 
-DNS는 이미 OCI를 가리키므로 따로 지울 레코드는 없다.
+DNS(Cloudflare, `lmmh202/infra`)는 이미 OCI를 가리키도록 바꿨고 `asuid` TXT도 지웠다.
 
 ## API
 
